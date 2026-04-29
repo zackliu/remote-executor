@@ -1,0 +1,23 @@
+{
+  "name": "@remote-agent/executor",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "ra-exec": "bin/ra-exec.js",
+    "remote-agent-executor": "bin/ra-exec.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "tsx src/main.ts",
+    "test": "node --import tsx --test test/**/*.test.ts"
+  },
+  "dependencies": {
+    "@azure/web-pubsub": "^1.2.0",
+    "@azure/web-pubsub-client": "^1.0.4",
+    "@remote-agent/contracts": "0.1.0",
+    "zod": "^3.25.76"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@remote-agent/daemon",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "ra-daemon": "bin/ra-daemon.js",
+    "ra-mcp": "bin/ra-mcp.js",
+    "remote-agent-daemon": "bin/ra-daemon.js",
+    "remote-agent-mcp": "bin/ra-mcp.js",
+    "remote-agent-mcp-http": "bin/ra-mcp.js",
+    "remote-agent-mcp-stdio": "bin/ra-mcp-stdio.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "mcp": "tsx src/mcp-main.ts",
+    "mcp:stdio": "tsx src/mcp-stdio-main.ts",
+    "start": "node dist/mcp-main.js",
+    "start:http": "node dist/mcp-main.js",
+    "start:stdio": "node dist/mcp-stdio-main.js",
+    "start:daemon": "node dist/main.js",
+    "dev": "tsx src/mcp-main.ts",
+    "dev:http": "tsx src/mcp-main.ts",
+    "dev:stdio": "tsx src/mcp-stdio-main.ts",
+    "dev:daemon": "tsx src/main.ts",
+    "test": "node --import tsx --test test/**/*.test.ts",
+    "test:integration": "node --import tsx --test test/live-mcp.integration.ts"
+  },
+  "dependencies": {
+    "@azure/web-pubsub": "^1.2.0",
+    "@azure/web-pubsub-client": "^1.0.4",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@remote-agent/contracts": "0.1.0",
+    "zod": "^3.25.76"
+  }
+}

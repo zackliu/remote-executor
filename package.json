@@ -1,0 +1,17 @@
+{
+  "name": "remote-agent",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "test:integration": "npm run test:integration -w packages/daemon"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.18",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3"
+  }
+}

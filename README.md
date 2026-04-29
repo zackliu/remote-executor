@@ -1,24 +1,24 @@
 # Remote Agent
 
-`remote-agent` 是一个本地 `daemon` + 远程 `executor` 的最小可用实现。
+`remote-agent` is a minimal working implementation of a local `daemon` plus remote `executor` model.
 
-当前 `v1` 已打通的主链路：
+The main `v1` path that works today:
 
-- 远程 `executor` 通过 Azure Web PubSub 主动出站连接
-- 本地 `daemon` 通过 Azure Web PubSub 发现 executor 并维护 inventory
-- 本地 `daemon` 暴露一个 **streamable HTTP MCP server**
-- 正常使用时先启动这个 MCP server，再让 Codex / Copilot 连接 `http://host:port/mcp`
-- `remote.run` 支持单机远程命令执行
-- `remote.cancel` 支持取消长任务
+- A remote `executor` establishes an outbound connection through Azure Web PubSub
+- A local `daemon` discovers executors through Azure Web PubSub and maintains inventory
+- The local `daemon` exposes a **streamable HTTP MCP server**
+- In normal usage, start that MCP server first, then connect Codex / Copilot to `http://host:port/mcp`
+- `remote.run` supports remote command execution on a single executor
+- `remote.cancel` supports cancelling long-running requests
 
-当前还没有完成的能力：
+Capabilities that are not finished yet:
 
 - `fs.*`
 - `artifact.*`
-- 交互式 `session.*`
+- interactive `session.*`
 - `git.*`
-- 复杂恢复
-- 复杂权限控制
+- advanced recovery
+- advanced permission controls
 
 ## Repository Layout
 
@@ -30,7 +30,7 @@ packages/daemon     local daemon + MCP server
 
 ## What Works Today
 
-当前 MCP tools：
+Current MCP tools:
 
 - `executors.list`
 - `executors.get`
@@ -40,25 +40,25 @@ packages/daemon     local daemon + MCP server
 - `remote.cancel`
 - `remote.request_status`
 
-说明：
+Notes:
 
-- 现在还没有 `remote.list_dir` / `remote.read_file` 这类文件 MCP tools。
-- `executors.get` 会返回该 executor 当前的 `instruction`；如果它缺失且你已经明确知道这台机器的环境/用途，应调用 `executor.instruction.set` 做一次全量覆盖更新。
-- 当前标准接法不是让 Codex / Copilot 直接拉起 stdio 进程，而是先启动 daemon 的 HTTP MCP，再连它的 `/mcp` URL。
-- `stdio` 入口还保留着，但只建议本地开发和协议调试时使用。
+- There are no file-oriented MCP tools such as `remote.list_dir` or `remote.read_file` yet.
+- `executors.get` returns the current `instruction` for that executor. If it is missing and you already know what that machine is for, call `executor.instruction.set` once with a full replacement instruction.
+- The standard integration path is not to let Codex / Copilot spawn the stdio process directly. Start the daemon HTTP MCP server first and connect to its `/mcp` URL.
+- The `stdio` entry is still available, but it is only recommended for local development and protocol debugging.
 
 ## Prerequisites
 
 - Node.js 22+
 - npm
-- 一个 Azure Web PubSub 资源
-- 一个固定 hub，当前默认按 `rexec` 使用
+- one Azure Web PubSub resource
+- one fixed hub, currently `rexec` by default
 
-如果你要做真实链路测试，最少需要：
+For a real end-to-end test, you need at minimum:
 
-- 本地机器能运行 `daemon`
-- 另一台机器、VM，或另一个独立工作目录能运行 `executor`
-- 同一个 Azure Web PubSub `connection string`
+- a local machine that can run the `daemon`
+- another machine, VM, or at least another isolated working directory that can run the `executor`
+- the same Azure Web PubSub `connection string`
 
 ## Install
 
@@ -67,20 +67,20 @@ npm install
 npm run build
 ```
 
-开发阶段如果你希望像普通命令行工具一样在任意目录直接启动 `executor` 和 `daemon`，推荐额外执行一次：
+During development, if you want to start the `executor` and `daemon` like normal CLI tools from any directory, run this once as well:
 
 ```bash
 npm link -w packages/executor
 npm link -w packages/daemon
 ```
 
-这样会把两个 workspace 包的本地 CLI 暴露到全局 `PATH`：
+This exposes the local CLIs from both workspace packages on your global `PATH`:
 
 - `ra-exec`
 - `ra-daemon`
 - `ra-mcp`
 
-之后在任意目录都可以直接运行，例如：
+After that, you can run them directly from any directory, for example:
 
 ```powershell
 ra-exec --executor-id exec-dev-01
@@ -88,15 +88,15 @@ ra-daemon
 ra-mcp
 ```
 
-如果你更新了源码，记得先重新构建：
+If you update the source code, rebuild first:
 
 ```bash
 npm run build
 ```
 
-这些 CLI alias 现在通过 package 内的 Node launcher 启动，再转入 `dist` 构建产物。这样 `npm link` 在 Windows 上生成的 shim 也会稳定通过 `node` 执行，而不是依赖 `.js` 文件关联。
+These CLI aliases now launch through a Node launcher script inside each package and then forward into the built `dist` output. That keeps the `npm link` shim stable on Windows as well, because it executes through `node` instead of depending on `.js` file associations.
 
-快速回归：
+Quick regression:
 
 ```bash
 npm test
@@ -106,11 +106,11 @@ npm test
 
 ### Daemon Environment Variables
 
-必填：
+Required:
 
 - `WEB_PUBSUB_CONNECTION_STRING`
 
-常用可选项：
+Common optional settings:
 
 - `WEB_PUBSUB_HUB`
 - `DAEMON_ID`
@@ -127,23 +127,23 @@ npm test
 - `DAEMON_MCP_PATH`
 - `DAEMON_MCP_ALLOWED_HOSTS`
 
-`DAEMON_MCP_*` 默认值：
+`DAEMON_MCP_*` defaults:
 
 - `DAEMON_MCP_HOST=127.0.0.1`
 - `DAEMON_MCP_PORT=8765`
 - `DAEMON_MCP_PATH=/mcp`
 
-所以标准 URL 默认就是：
+So the default URL is:
 
 ```text
 http://127.0.0.1:8765/mcp
 ```
 
-`WEB_PUBSUB_HUB` 默认值：
+`WEB_PUBSUB_HUB` default:
 
 - `WEB_PUBSUB_HUB=rexec`
 
-`DAEMON_MCP_ALLOWED_HOSTS` 是逗号分隔列表，例如：
+`DAEMON_MCP_ALLOWED_HOSTS` is a comma-separated list, for example:
 
 ```text
 localhost,127.0.0.1,daemon.example.com
@@ -151,20 +151,20 @@ localhost,127.0.0.1,daemon.example.com
 
 ### Executor Environment Variables
 
-`executor` 支持三种接入方式：
+The `executor` supports three connection modes:
 
-1. `WEB_PUBSUB_CONNECTION_STRING` + 可选 `WEB_PUBSUB_HUB`
+1. `WEB_PUBSUB_CONNECTION_STRING` plus optional `WEB_PUBSUB_HUB`
 2. `EXECUTOR_CLIENT_ACCESS_URL`
-3. `WEB_PUBSUB_ENDPOINT` + 可选 `WEB_PUBSUB_HUB`
+3. `WEB_PUBSUB_ENDPOINT` plus optional `WEB_PUBSUB_HUB`
 
-当前最稳定、最方便的真实使用方式是第 1 种，也就是让 executor 用 `connection string` 本地签发 client token。`WEB_PUBSUB_HUB` 现在默认就是 `rexec`，不填时自动使用这个值。
+At the moment, the most stable and convenient real-world mode is the first one: let the executor mint its own client token locally from the `connection string`. `WEB_PUBSUB_HUB` now defaults to `rexec`, so that value is used automatically when not provided.
 
-必填：
+Required:
 
-- `EXECUTOR_ID`，或启动参数 `--executor-id <id>` / `--id <id>`
-- 三种接入方式中的任意一种
+- `EXECUTOR_ID`, or the startup argument `--executor-id <id>` / `--id <id>`
+- any one of the three connection modes above
 
-常用可选项：
+Common optional settings:
 
 - `EXECUTOR_TAGS`
 - `EXECUTOR_HEARTBEAT_INTERVAL_MS`
@@ -174,7 +174,7 @@ localhost,127.0.0.1,daemon.example.com
 - `EXECUTOR_OS`
 - `EXECUTOR_ARCH`
 
-`EXECUTOR_TAGS` 格式：
+`EXECUTOR_TAGS` format:
 
 ```text
 env=dev,region=use,role=builder
@@ -191,9 +191,9 @@ npm run build
 
 ### 2. Start An Executor
 
-推荐在另一台机器、VM，或者至少另一个独立目录中启动。
+Recommended: run it on another machine, in a VM, or at least from another isolated directory.
 
-如果你已经做过上面的 `npm link`，也可以直接用 `ra-exec`，不需要切回仓库目录。
+If you already ran `npm link` above, you can also use `ra-exec` directly without switching back to the repo directory.
 
 Windows PowerShell:
 
@@ -203,7 +203,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 node .\packages\executor\dist\main.js --executor-id exec-dev-01
 ```
 
-等价的已 link 命令：
+Equivalent linked command:
 
 ```powershell
 $env:EXECUTOR_TAGS = "env=dev,region=local"
@@ -211,7 +211,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 ra-exec --executor-id exec-dev-01
 ```
 
-开发态：
+Development mode:
 
 ```powershell
 $env:EXECUTOR_TAGS = "env=dev,region=local"
@@ -221,9 +221,9 @@ npx tsx .\packages\executor\src\main.ts --executor-id exec-dev-01
 
 ### 3. Start The Streamable HTTP MCP Server
 
-这是正常标准启动方式。Codex / Copilot 都应该连这个 HTTP MCP URL，而不是直接接 `main.js`，也不是默认走 stdio。
+This is the standard runtime path. Codex / Copilot should connect to this HTTP MCP URL instead of launching `main.js` directly, and instead of defaulting to stdio.
 
-稳定使用推荐直接跑构建产物：
+For stable usage, running the built output is recommended:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -231,7 +231,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 node .\packages\daemon\dist\mcp-main.js
 ```
 
-如果你已经做过上面的 `npm link`，也可以在任意目录直接运行：
+If you already ran `npm link`, you can also run it directly from any directory:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -239,7 +239,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 ra-mcp
 ```
 
-注意：`ra-daemon` 绑定的是纯 daemon 入口，也就是 `packages/daemon/src/main.ts` 对应的命令执行/诊断进程，不会启动 HTTP MCP server。开发阶段如果你想像普通命令一样直接拉起纯 daemon，可在任意目录执行：
+Note: `ra-daemon` is bound to the plain daemon entry, which corresponds to `packages/daemon/src/main.ts`. It starts the command execution / diagnostics process only and does not start the HTTP MCP server. During development, if you want to start just the plain daemon as a normal command, you can run:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -247,7 +247,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 ra-daemon
 ```
 
-等价地，也可以直接用 workspace script：
+Equivalent workspace script:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -255,7 +255,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 npm run start -w packages/daemon
 ```
 
-开发态：
+Development mode:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -263,7 +263,7 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 npm run dev:http -w packages/daemon
 ```
 
-启动成功后，daemon 会在 `stderr` 打出类似日志：
+After startup, the daemon prints a log similar to this on `stderr`:
 
 ```text
 mcp streamable http listening
@@ -272,7 +272,7 @@ url=http://127.0.0.1:8765/mcp
 
 ### 4. Optional: Start The Plain Daemon Diagnostic Process
 
-如果你只是先验证 discovery 或 direct remote run，不接 MCP，可以单独启动纯 daemon：
+If you only want to validate discovery or direct remote run before MCP, you can start the plain daemon by itself:
 
 ```powershell
 $env:DAEMON_ID = "daemon-local-01"
@@ -280,19 +280,19 @@ $env:WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
 node .\packages\daemon\dist\main.js
 ```
 
-这个入口不会启动 HTTP MCP server。
+This entry does not start the HTTP MCP server.
 
 ### 5. Optional: Use The Stdio MCP Entry During Development
 
-`stdio` 入口只保留给开发和协议调试。
+The `stdio` entry is kept only for development and protocol debugging.
 
-构建产物：
+Built output:
 
 ```powershell
 npm run start:stdio -w packages/daemon
 ```
 
-开发态：
+Development mode:
 
 ```powershell
 npm run dev:stdio -w packages/daemon
@@ -300,44 +300,44 @@ npm run dev:stdio -w packages/daemon
 
 ## Codex Configuration
 
-Codex 正常接法应当指向已经启动好的 streamable HTTP MCP URL。
+The normal Codex integration should point to an already-running streamable HTTP MCP URL.
 
-典型的 `~/.codex/config.toml`：
+A typical `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.remote_agent]
 url = "http://127.0.0.1:8765/mcp"
 ```
 
-如果你把 daemon 绑在别的地址，就把这里改成对应的 `http://host:port/path`。
+If your daemon is bound elsewhere, replace that with the matching `http://host:port/path`.
 
-建议：
+Recommendations:
 
-- 先单独启动 `remote-agent` 的 HTTP MCP server
-- 再让 Codex 连接这个 URL
-- 不要把真实的 `WEB_PUBSUB_CONNECTION_STRING` 提交进仓库
-- 如果后面加了反向代理、认证头或 HTTPS，再在 Codex MCP 配置层补对应字段
+- start the `remote-agent` HTTP MCP server separately first
+- then let Codex connect to that URL
+- never commit a real `WEB_PUBSUB_CONNECTION_STRING`
+- if you later add a reverse proxy, auth headers, or HTTPS, add the matching fields in the Codex MCP config layer
 
-验证顺序：
+Suggested validation order:
 
-1. 启动 executor
-2. 启动 `mcp-main.js`
-3. 在 Codex 里确认 `remote_agent` 已连接
-4. 先跑 `executors.list`
-5. 再跑一个无害的 `remote.run`
+1. Start an executor
+2. Start `mcp-main.js`
+3. Confirm in Codex that `remote_agent` is connected
+4. Run `executors.list` first
+5. Then run one harmless `remote.run`
 
-推荐先做这两个 prompt：
+Recommended starter prompts:
 
 ```text
-列出当前在线的 executors。
+List the currently online executors.
 ```
 
 ```text
-对 exec-dev-01 执行一个无害目录列举命令。
-如果是 Windows 用 dir /b，如果是 Linux/macOS 用 ls -1。
+Run a harmless directory listing command on exec-dev-01.
+Use dir /b on Windows and ls -1 on Linux/macOS.
 ```
 
-如果你已经明确知道某台 executor 的用途，也可以先写入 instruction：
+If you already know what a specific executor is for, you can also write its instruction first:
 
 ```text
 Use executors.get for exec-dev-01.
@@ -346,15 +346,15 @@ If the executor instruction is missing, set it to a full replacement instruction
 
 ## GitHub Copilot Configuration
 
-GitHub Copilot 也应当连同一个 HTTP MCP URL。
+GitHub Copilot should also connect to the same HTTP MCP URL.
 
-推荐做法：
+Recommended setup:
 
-1. 先单独启动 `remote-agent` 的 streamable HTTP MCP server
-2. 在 Copilot 的 MCP 配置里添加一个 `type = http` 的 server
-3. 把 URL 指到 `http://127.0.0.1:8765/mcp`
+1. Start the `remote-agent` streamable HTTP MCP server separately first
+2. Add an MCP server with `type = http` in Copilot's MCP config
+3. Point the URL to `http://127.0.0.1:8765/mcp`
 
-如果你主要使用 VS Code，可在命令面板里打开 `MCP: Open User Configuration`，把 `remote-agent` 配成一个远程 HTTP server。典型配置形态如下：
+If you mainly use VS Code, open `MCP: Open User Configuration` from the command palette and configure `remote-agent` as a remote HTTP server. A typical config looks like this:
 
 ```json
 {
@@ -367,16 +367,16 @@ GitHub Copilot 也应当连同一个 HTTP MCP URL。
 }
 ```
 
-如果你主要使用 Copilot CLI，思路一样：新增一个 HTTP MCP server，URL 填同一个 `/mcp` 地址。
+If you mainly use Copilot CLI, the idea is the same: add an HTTP MCP server and point it to the same `/mcp` URL.
 
-验证顺序：
+Suggested validation order:
 
-1. 确认 executor 已上线
-2. 确认 daemon 日志里已经打印 `mcp streamable http listening`
-3. 在 Copilot 里先调用 `executors.list`
-4. 再跑一次无害目录列举
+1. Confirm the executor is online
+2. Confirm the daemon log already printed `mcp streamable http listening`
+3. Call `executors.list` first from Copilot
+4. Then run one harmless directory listing
 
-推荐测试 prompt：
+Recommended test prompts:
 
 ```text
 Use the remote-agent MCP server to list available executors.
@@ -395,7 +395,7 @@ Use dir /b on Windows and ls -1 on Unix-like systems.
 npm test
 ```
 
-覆盖：
+Covers:
 
 - contracts schema
 - daemon registry / routing
@@ -408,27 +408,27 @@ npm test
 npm run build
 ```
 
-这能验证：
+This verifies:
 
-- TypeScript 类型
+- TypeScript types
 - declaration emit
-- workspace 级构建是否仍然健康
+- workspace-level build health
 
 ### Live Integration Test
 
-这个测试会真实启动：
+This test starts real processes for:
 
-- 一个本地 streamable HTTP MCP daemon
-- 一个在独立临时工作目录中的 executor
-- 一个 official MCP client
+- one local streamable HTTP MCP daemon
+- one executor in a separate temporary working directory
+- one official MCP client
 
-并通过 Azure Web PubSub 验证：
+It then validates through Azure Web PubSub:
 
-- executor 发现
-- 无害目录列举
-- 长任务取消
+- executor discovery
+- harmless directory listing
+- long-task cancellation
 
-运行方式：
+Run it with:
 
 ```powershell
 $env:REMOTE_AGENT_LIVE_WEB_PUBSUB_CONNECTION_STRING = "Endpoint=...;AccessKey=...;Version=1.0;"
@@ -440,17 +440,17 @@ npm run test:integration
 
 ### Smoke 1: Discovery
 
-先启动一个 executor，再启动 HTTP MCP daemon。
+Start an executor first, then start the HTTP MCP daemon.
 
-预期：
+Expected:
 
-- daemon 日志里出现 `discovery probe published`
-- daemon 日志里出现对应 executor 的 inventory
-- MCP client 调 `executors.get` 能拿到该 executor
+- the daemon log includes `discovery probe published`
+- the daemon log includes inventory for that executor
+- an MCP client calling `executors.get` can retrieve that executor
 
 ### Smoke 2: Direct Remote Run Without MCP
 
-这个模式适合先排除 MCP 层：
+This mode is useful when you want to rule out the MCP layer first:
 
 ```powershell
 $env:DAEMON_ID = "daemon-smoke-02"
@@ -460,14 +460,14 @@ $env:DAEMON_RUN_COMMAND = "echo hello-from-daemon"
 node .\packages\daemon\dist\main.js
 ```
 
-预期：
+Expected:
 
-- daemon 打印 `remote run result`
-- `stdout` 含 `hello-from-daemon`
+- the daemon prints `remote run result`
+- `stdout` contains `hello-from-daemon`
 
 ### Smoke 3: Harmless MCP Run
 
-当前没有 `fs.list` MCP tool，所以目录列举要通过命令做。
+There is no `fs.list` MCP tool yet, so directory listing currently goes through a command.
 
 Windows:
 
@@ -485,10 +485,10 @@ Use tool remote.run with:
 - command: ls -1
 ```
 
-预期：
+Expected:
 
-- 返回 `ok = true`
-- `stdout` 里有目录名
+- return value has `ok = true`
+- `stdout` contains directory names
 
 ### Smoke 4: MCP Cancel
 
@@ -501,88 +501,88 @@ Use tool remote.run with:
 - waitForCompletion: false
 ```
 
-拿到 `requestId` 后：
+After you get the `requestId`:
 
 ```text
 Use tool remote.cancel with:
 - requestId: <the request id>
 ```
 
-然后轮询：
+Then poll:
 
 ```text
 Use tool remote.request_status with:
 - requestId: <the request id>
 ```
 
-预期：
+Expected:
 
-- 最终 `status = completed`
+- final `status = completed`
 - `ok = false`
 - `exitCode = null`
 
 ## Troubleshooting
 
-### MCP client 能连上，但看不到 executors
+### MCP Client Connects But No Executors Appear
 
-先检查：
+Check these first:
 
-- executor 是否已经启动
-- `WEB_PUBSUB_HUB` 是否一致
-- executor 和 daemon 是否都使用同一个 Web PubSub resource
-- daemon 日志里是否有 `discovery probe published`
-- executor 日志里是否有 `hello published`
+- whether the executor has actually started
+- whether `WEB_PUBSUB_HUB` matches on both sides
+- whether the executor and daemon use the same Web PubSub resource
+- whether the daemon log includes `discovery probe published`
+- whether the executor log includes `hello published`
 
-### 能发现 executor，但 `remote.run` 失败
+### Executor Is Discoverable But `remote.run` Fails
 
-先分层排查：
+Troubleshoot it layer by layer:
 
-1. 不经过 MCP，直接用 `DAEMON_RUN_EXECUTOR_ID` + `DAEMON_RUN_COMMAND` 跑 daemon
-2. 如果直连成功，再排查 MCP URL 配置
-3. 如果直连也失败，看 executor stderr / daemon stderr
+1. Bypass MCP and run the daemon directly with `DAEMON_RUN_EXECUTOR_ID` plus `DAEMON_RUN_COMMAND`
+2. If the direct path works, inspect the MCP URL configuration next
+3. If the direct path also fails, inspect executor `stderr` and daemon `stderr`
 
-### HTTP MCP 连不上
+### HTTP MCP Cannot Connect
 
-重点检查：
+Check these carefully:
 
-- `mcp-main.js` 是否已经启动
-- `DAEMON_MCP_HOST` / `DAEMON_MCP_PORT` / `DAEMON_MCP_PATH` 是否和客户端配置一致
-- 你填给 Codex / Copilot 的是不是完整 URL
-- 如果 daemon 绑在 `0.0.0.0`，客户端实际应连可访问地址，而不是字面上的 `0.0.0.0`
-- 如果配置了 `DAEMON_MCP_ALLOWED_HOSTS`，请求 host 是否在允许列表里
+- whether `mcp-main.js` is actually running
+- whether `DAEMON_MCP_HOST` / `DAEMON_MCP_PORT` / `DAEMON_MCP_PATH` match the client configuration
+- whether the value you gave to Codex / Copilot is the full URL
+- if the daemon is bound to `0.0.0.0`, the client must connect to a real reachable address, not the literal string `0.0.0.0`
+- if `DAEMON_MCP_ALLOWED_HOSTS` is configured, whether the request host is in the allowlist
 
-### Stdio MCP 连接后立刻断开
+### Stdio MCP Disconnects Immediately After Connecting
 
-如果你是在开发态故意走 stdio，再检查：
+If you are intentionally using stdio during development, check:
 
-- 是否启动了 `mcp-stdio-main.js`
-- 是否有普通日志写进了 `stdout`
-- `command` / `args` 路径是否正确
+- whether you started `mcp-stdio-main.js`
+- whether any normal logs are being written to `stdout`
+- whether the `command` / `args` path is correct
 
-### 取消命令看起来没生效
+### Cancel Looks Like It Did Not Work
 
-当前推荐的取消方式是：
+The recommended cancel flow right now is:
 
-1. `remote.run` 时传 `waitForCompletion: false`
-2. 拿到 `requestId`
-3. 调 `remote.cancel`
-4. 再轮询 `remote.request_status`
+1. Call `remote.run` with `waitForCompletion: false`
+2. Get the `requestId`
+3. Call `remote.cancel`
+4. Poll `remote.request_status`
 
 ## Security Notes
 
-- `WEB_PUBSUB_CONNECTION_STRING` 是高权限秘密，不要写进仓库。
-- 当前默认的 HTTP MCP 地址是本地无认证形态，适合本机使用和开发环境，不适合直接裸露到公网。
-- 如果后续要通过反向代理或公网地址暴露 MCP，需要在代理层补 HTTPS、认证和访问控制。
-- 如果后续要多人共用，不建议长期停留在当前 `v1` 的开发期信任模型。
+- `WEB_PUBSUB_CONNECTION_STRING` is a high-privilege secret and must not be committed to the repository.
+- The current default HTTP MCP address is a local unauthenticated setup, suitable for local use and development environments, not for direct exposure to the public internet.
+- If you later expose MCP through a reverse proxy or public address, add HTTPS, authentication, and access control at the proxy layer.
+- If this is later shared by multiple users, the current `v1` development trust model is not a good long-term security posture.
 
 ## Current Status
 
-如果你只想知道“现在最该怎么用”：
+If you only want the shortest answer to "how should I use this right now?":
 
 1. `npm install`
 2. `npm run build`
-3. 启动一个 executor
-4. 启动 `node packages/daemon/dist/mcp-main.js`
-5. 在 Codex 或 Copilot 里把 MCP server 指到 `http://127.0.0.1:8765/mcp`
-6. 先跑 `executors.list`
-7. 再跑一次无害的 `remote.run`
+3. start one executor
+4. start `node packages/daemon/dist/mcp-main.js`
+5. point the MCP server in Codex or Copilot at `http://127.0.0.1:8765/mcp`
+6. run `executors.list` first
+7. then run one harmless `remote.run`
